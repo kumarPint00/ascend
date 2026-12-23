@@ -11,7 +11,7 @@ permissions:
   contents: read
 jobs:
   mobile:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Install pinned test runner
         run: |
-          python -m pip install playwright==1.51.0
+          python -m pip install playwright==1.62.0
           python -m playwright install --with-deps chromium
       - name: Verify production smartphone and tablet views
         run: python scripts/test-northstar-mobile.py
