@@ -217,6 +217,33 @@ export default function App() {
     }catch(e){Alert.alert('Cannot open quest pack',e instanceof Error?e.message:String(e));}
   };
 
+  const openNorthstar = async () => {
+    try { await Linking.openURL('https://northstar-2027-coral.vercel.app/'); }
+    catch { Alert.alert('Cannot open Northstar','Open northstar-2027-coral.vercel.app in your browser.'); }
+  };
+  const previewNorthstar = async (quarter:number) => {
+    if (busy || ![1,2,3,4].includes(quarter)) return;
+    setBusy(true);
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),12000);
+    try {
+      const response = await fetch('https://northstar-2027-coral.vercel.app/ascend/q'+quarter+'.json',
+        {signal:controller.signal,headers:{Accept:'application/json'}});
+      if(!response.ok) throw new Error('Northstar pack unavailable ('+response.status+')');
+      const contents=await response.text();
+      if(contents.length>100_000)throw new Error('Quest pack exceeds size limit');
+      const raw=JSON.parse(contents);
+      if(raw.format!=='ascend-quest-pack'||raw.packId!=='northstar-2027-q'+quarter||
+        !Array.isArray(raw.quests)||raw.quests.length!==[90,91,92,92][quarter-1])
+        throw new Error('Unexpected Northstar pack format');
+      const parsed=parseImportableQuestPack(contents);
+      setQuestPackText(contents);
+      setImportPreview(parsed);
+      setImportSections({goals:true,quests:true,milestones:true});
+    } catch(e) { Alert.alert('Cannot load Northstar missions', e instanceof Error?e.message:String(e)); }
+    finally { clearTimeout(timer);setBusy(false); }
+  };
+
   const run = async (work:()=>Promise<void>) => {
     if(busy)return;
     setBusy(true);
@@ -710,6 +737,19 @@ export default function App() {
         <Action secondary onPress={()=>setTab('Progress')}>VIEW INSIGHTS</Action>
         <Action secondary onPress={()=>setNanoVisible(true)}>ASK ORACLE</Action>
       </View>
+    </Panel>
+    <Panel>
+      <T bold color={C.energy} size={15}>NORTHSTAR · 2027 LIFE PLAN</T>
+      <T color={C.sub} size={12} style={{marginVertical:8}}>
+        Open your annual planner and its daily, weekly, monthly and quarterly goals.
+        Import a quarter of dated missions through the existing private quest preview.
+        ASCEND's local XP and completion history are preserved; imported mission completions are separate from the web planner.
+      </T>
+      <Action onPress={()=>{void openNorthstar();}}>OPEN NORTHSTAR</Action>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:10}}>
+        {[1,2,3,4].map(q=><Action key={q} secondary disabled={busy} onPress={()=>{void previewNorthstar(q);}}>PREVIEW Q{q} MISSIONS</Action>)}
+      </View>
+      <T color={C.sub} size={11} style={{marginTop:8}}>For daily alerts, download the reminder calendar in Northstar Settings, or schedule imported missions using ASCEND Planner.</T>
     </Panel>
     <Panel>
       <T bold color={C.energy} size={15}>GRAPHICS & MOTION</T>
